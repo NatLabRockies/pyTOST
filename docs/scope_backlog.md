@@ -81,14 +81,22 @@ See RR-009 through RR-011 in `docs/review_register.md` for reproductions and imp
 
 | Earliest start date | Work | Prerequisite / boundary |
 |---|---|---|
-| 2026-11-21 | [#4](https://github.com/NatLabRockies/pyTOST/issues/4): Reject missing temporal observations before aggregation (RR-009) | Focused input-validation fix; no new estimator or dependency |
-| 2026-11-28 | [#5](https://github.com/NatLabRockies/pyTOST/issues/5): Measure default spatial and spatiotemporal interval coverage (RR-010) | Complete #4 first; extend the existing offline benchmark; do not assume default paths pass or fail |
+| Completed 2026-12-02 | [#4](https://github.com/NatLabRockies/pyTOST/issues/4): Reject missing temporal observations before aggregation (RR-009) | Direct and workflow validation; GLS/HAC and valid time-label regression tests |
+| 2026-12-03, 09:00 America/Denver | [#5](https://github.com/NatLabRockies/pyTOST/issues/5): Measure default spatial and spatiotemporal interval coverage (RR-010) | Complete #4 first; extend the existing offline benchmark; do not assume default paths pass or fail |
 | 2026-12-09 | [#6](https://github.com/NatLabRockies/pyTOST/issues/6): Prepare a manuscript-aligned release and revision-specific provenance (RR-011) | Complete #4 and #5 first; maintainer approves version and publication |
 
 The maintainer requested these dates on 2026-11-18: three days, ten days, and
 three weeks later, respectively. They are earliest start dates, not completion
 deadlines. Work proceeds one issue at a time; unresolved prerequisites delay the
 next issue rather than bypassing its checks.
+
+On 2026-12-02 the maintainer requested immediate completion of #4 and moved #5
+to tomorrow. Its timer uses 09:00 America/Denver (MST, UTC-07:00), retaining the
+previously chosen morning start time. #6 remains scheduled for December 9.
+
+The maintainer clarified #4's start time as **2026-11-21 at 09:00
+America/Denver (MST, UTC-07:00)**. A session-local timer was armed for that time;
+it must be recreated if the owning session ends or the computer reboots.
 
 This is a recorded plan, not an enabled scheduler. The CLI cannot initiate a new
 session on these dates. Until a separately approved execution service is configured,
@@ -98,3 +106,18 @@ schedule.
 
 Eligibility evidence and final author review remain separate maintainer-owned
 gates in `JOSS_readiness.md`. These engineering tasks do not resolve them.
+
+### Status check - 2026-12-02
+
+The local and remote default branch remain at `06263a9` (2026-11-18).
+Issues #4, #5, and #6 remain open; no implementation progress is recorded since
+the schedule was published. There are no active session shell processes, so the
+previous timer is no longer running. The cause of its termination is unknown.
+
+- #4 missed its November 21 start and is the next eligible task.
+- #5 passed its November 28 start but remains blocked by #4.
+- #6 is not due until December 9 and remains blocked by #4 and #5.
+
+The latest published CI result is green at the unchanged schedule commit; it is
+not evidence that the outstanding fixes were implemented. This status check does
+not change the approved sequence or authorize starting #6 early.

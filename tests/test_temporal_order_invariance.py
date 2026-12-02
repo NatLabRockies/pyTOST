@@ -149,3 +149,52 @@ class TestPanelAggregation:
         )
 
         assert "averaged to 40 time points" in res["primary"].iloc[0]["method"]
+
+
+@pytest.mark.parametrize("method", ["glsar", "hac"])
+@pytest.mark.parametrize("workflow", [False, True])
+@pytest.mark.parametrize("repeated", [False, True])
+@pytest.mark.parametrize("column", ["diff", "time"])
+@pytest.mark.parametrize("missing", [np.nan, pd.NA])
+def test_missing_observations_are_rejected(
+    series_df, method, workflow, repeated, column, missing
+):
+    df = series_df.copy()
+    if repeated:
+        df = pd.concat([df, df], ignore_index=True)
+    df.index = [f"sample-{i}" for i in range(len(df))]
+    df[column] = df[column].astype(object)
+    df.loc["sample-0", column] = missing
+
+    with pytest.raises(ValueError, match=rf"column '{column}'.*sample-0"):
+        if workflow:
+            run_tost(
+                df,
+                y="diff",
+                time="time",
+                margins=MARGINS,
+                engine="temporal",
+                options=WorkflowOptions(
+                    temporal_method=method, do_sensitivity=False, bootstrap_B=0
+                ),
+            )
+        else:
+            TemporalTOST("diff", "time", method=method).fit(df, ALPHA, MARGINS)
+
+
+@pytest.mark.parametrize("method", ["glsar", "hac"])
+@pytest.mark.parametrize("labels", ["datetime", "string"])
+def test_valid_time_labels_preserve_results(series_df, method, labels):
+    expected = TemporalTOST("diff", "time", method=method).fit(
+        series_df, ALPHA, MARGINS
+    )
+    df = series_df.copy()
+    df["time"] = (
+        pd.date_range("2026-01-01", periods=len(df))
+        if labels == "datetime"
+        else [f"time-{i:03d}" for i in range(len(df))]
+    )
+
+    actual = TemporalTOST("diff", "time", method=method).fit(df, ALPHA, MARGINS)
+
+    pd.testing.assert_frame_equal(actual, expected)

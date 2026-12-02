@@ -398,7 +398,8 @@ test that keeps HAC's anticonservatism documented.
 
 - **Severity:** High
 - **Category:** Correctness / input validation
-- **Status:** Open; verified 2026-11-18
+- **Status:** Resolved 2026-12-02; validation rejects missing responses and time
+  labels before sorting or aggregation through direct and workflow calls.
 - **Issue:** [#4](https://github.com/NatLabRockies/pyTOST/issues/4)
 - **Affected files:** `pyTOST/engines/temporal_tost.py`, `pyTOST/workflow.py`,
   `tests/test_temporal_order_invariance.py`

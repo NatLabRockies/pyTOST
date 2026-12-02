@@ -360,8 +360,10 @@ length after any within-time aggregation. Specifying `max_lag` alone does not sw
 the default GLS estimator to HAC. To select the former fixed-lag HAC configuration,
 set both `temporal_method="hac"` and `max_lag=4`.
 
-Both methods model **one series**. When rows share a time value, the temporal engine
-averages their responses before fitting. For balanced panels, this preserves the
+Both methods model **one series**. The temporal engine rejects missing responses
+or time labels with an error identifying the column and rows; resolve missing
+observations explicitly before fitting. For complete data, it averages responses
+sharing a time value before fitting. For balanced panels, this preserves the
 arithmetic mean of the input responses; for unbalanced panels, each time point receives
 equal weight rather than each input row, and the engine warns about that change in
 target. The GLS point estimate also reflects its fitted covariance weights.

@@ -59,6 +59,9 @@ day-to-day development steps. Public, incremental development begins at v0.15.0.
 
 ### Fixed
 
+- Temporal inference rejects missing responses and time labels before aggregation,
+  rather than silently omitting observations. Errors identify the column and row
+  labels through both the engine and `run_tost` (#4, RR-009).
 - The AR(1) GLS code path was unreachable and the paper described it as available
   (RR-005). It is now the default and is covered by tests.
 

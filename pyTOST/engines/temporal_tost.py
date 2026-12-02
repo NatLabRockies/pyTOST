@@ -192,6 +192,17 @@ class TemporalTOST:
         an unbalanced panel it weights each time point equally, which is a different
         quantity, so that case is warned about explicitly.
         """
+        for column in (self.y, self.time):
+            missing = df[column].isna()
+            if missing.any():
+                labels = ", ".join(repr(label) for label in df.index[missing][:5])
+                if missing.sum() > 5:
+                    labels += ", ..."
+                raise ValueError(
+                    f"TemporalTOST: column {column!r} contains {int(missing.sum())} "
+                    f"missing value(s) at row label(s) [{labels}]. "
+                    "Resolve missing responses and time labels explicitly before fitting."
+                )
         df2 = self._ordered(df)
         dup = df2[self.time].duplicated()
 
