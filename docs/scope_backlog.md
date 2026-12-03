@@ -82,7 +82,7 @@ See RR-009 through RR-011 in `docs/review_register.md` for reproductions and imp
 | Earliest start date | Work | Prerequisite / boundary |
 |---|---|---|
 | Completed 2026-12-02 | [#4](https://github.com/NatLabRockies/pyTOST/issues/4): Reject missing temporal observations before aggregation (RR-009) | Direct and workflow validation; GLS/HAC and valid time-label regression tests |
-| 2026-12-03, 09:00 America/Denver | [#5](https://github.com/NatLabRockies/pyTOST/issues/5): Measure default spatial and spatiotemporal interval coverage (RR-010) | Complete #4 first; extend the existing offline benchmark; do not assume default paths pass or fail |
+| Completed 2026-12-03 | [#5](https://github.com/NatLabRockies/pyTOST/issues/5): Measure default spatial and spatiotemporal interval coverage (RR-010) | Default-path coverage 0.920/0.867; configuration, source provenance, and limitations disclosed |
 | 2026-12-09 | [#6](https://github.com/NatLabRockies/pyTOST/issues/6): Prepare a manuscript-aligned release and revision-specific provenance (RR-011) | Complete #4 and #5 first; maintainer approves version and publication |
 
 The maintainer requested these dates on 2026-11-18: three days, ten days, and
@@ -121,3 +121,12 @@ previous timer is no longer running. The cause of its termination is unknown.
 The latest published CI result is green at the unchanged schedule commit; it is
 not evidence that the outstanding fixes were implemented. This status check does
 not change the approved sequence or authorize starting #6 early.
+
+### Scheduled work completed - 2026-12-03
+
+The replacement timer fired at the scheduled 09:00 Mountain start. #4 was already
+closed. The #5 study now exercises the shipped defaults with 300 replicates each,
+corrects spatial field cancellation, and reports the measured shortfall for the
+spatiotemporal path without changing inference defaults. RR-010 and the paper
+identify the actual paths and uncertainty. #6 remains scheduled for December 9;
+version selection and publication still require maintainer approval.

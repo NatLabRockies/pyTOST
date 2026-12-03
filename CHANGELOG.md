@@ -33,8 +33,13 @@ day-to-day development steps. Public, incremental development begins at v0.15.0.
 - `scripts/coverage_benchmark.py`, an offline coverage study for the spatial and
   spatiotemporal engines that records configuration, seeds, estimator path, and
   environment, and writes the committed artifact `docs/coverage_benchmark.md`.
-  Against a nominal 0.900 over 300 replicates the spatial engine covers 0.890 and the
-  spatiotemporal engine 0.893, both within one Monte Carlo standard error.
+  The updated default-path study covers 0.920 (spatial GLS/profile likelihood) and
+  0.867 (balanced spatiotemporal GLS/conditional bootstrap) against nominal 0.900
+  over 300 replicates per engine, with nominal Monte Carlo SE 0.017. It replaces
+  restricted equal-weighted-path measurements. The original spatial study's shared
+  field canceled in paired differences; arm-specific measurement fields now retain
+  spatial dependence. Exact configuration, method counts, and source hashes are
+  recorded; no inference defaults were changed (#5, RR-010).
 - `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1), linked from `README.md` and
   `CONTRIBUTING.md`.
 - Third panel in the paper figure covering the heteroskedastic engine, so every engine

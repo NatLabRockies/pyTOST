@@ -7,9 +7,10 @@ sample size, so a defensible study takes minutes rather than seconds. This scrip
 that study offline and writes a dated artifact so the result is auditable without
 rerunning it.
 
-Both engines are run in ``equal_weighted`` mode, which makes the estimand the mean
-paired difference. The generators shift arm B by a known ``delta``, so that mean is
-``delta`` exactly and coverage is the fraction of replicates whose interval contains it.
+Both engines use their shipped default configurations. Each observation has the same
+population mean difference ``delta``; the target is that constant mean, not the
+realized sample mean. Spatial measurement fields are independent between arms so
+dependence survives subtraction.
 
 Note that the spatial generator draws from a squared-exponential covariance while the
 engines fit a Matérn model. Coverage is therefore measured under a misspecified
@@ -26,10 +27,15 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import hashlib
 import io
+import json
 import platform
+import subprocess
 import sys
 import time
+from collections import Counter
+from dataclasses import asdict
 from datetime import date
 from importlib.metadata import version
 from pathlib import Path
@@ -53,11 +59,23 @@ NOMINAL = 1 - 2 * ALPHA
 MARGINS = [0.5]
 TRUE_MU = 0.15
 REPLICATES = 300
+MC_Z = 3.5
 
 OUTPUT = Path(__file__).resolve().parents[1] / "docs" / "coverage_benchmark.md"
+ROOT = OUTPUT.parents[1]
 
-SPATIAL_DESIGN = {"n_clusters": 10, "points_per_cluster": 6, "length_scale": 0.5}
-SPATIOTEMPORAL_DESIGN = {"n_space": 18, "n_time": 8, "length_scale": 0.6, "rho": 0.5}
+SPATIAL_DESIGN = {
+    "n_clusters": 10, "points_per_cluster": 6, "length_scale": 0.5,
+    "field_sd": 0.8, "nugget_sd": 0.2, "meas_field_sd": 0.8,
+    "meas_shared": 0.0, "cluster_radius": 1.0, "baseline_global": False,
+    "meas_global": False, "center_global_meas_field": False,
+    "cluster_center_sd": 0.0, "meas_length_scale": None,
+    "cluster_center_length_scale": None,
+}
+SPATIOTEMPORAL_DESIGN = {
+    "n_space": 18, "n_time": 8, "length_scale": 0.6, "rho": 0.5,
+    "spatial_sd": 0.8, "obs_sd": 0.2, "domain": (-2, 2, -2, 2),
+}
 
 
 def _long_to_diff(long_df: pd.DataFrame, index_cols: list[str]) -> pd.DataFrame:
@@ -70,7 +88,7 @@ def _long_to_diff(long_df: pd.DataFrame, index_cols: list[str]) -> pd.DataFrame:
 
 def spatial_replicate(seed: int) -> pd.DataFrame:
     long_df, _meta = generate_spatial_clusters(
-        field_sd=0.8, nugget_sd=0.2, delta=TRUE_MU, seed=seed, **SPATIAL_DESIGN
+        delta=TRUE_MU, seed=seed, **SPATIAL_DESIGN
     )
     return _long_to_diff(
         long_df, ["sample_id", "group_id", "x", "y_sp"]
@@ -79,7 +97,7 @@ def spatial_replicate(seed: int) -> pd.DataFrame:
 
 def spatiotemporal_replicate(seed: int) -> pd.DataFrame:
     long_df, _meta = generate_spatiotemporal(
-        spatial_sd=0.8, obs_sd=0.2, delta=TRUE_MU, seed=seed, **SPATIOTEMPORAL_DESIGN
+        delta=TRUE_MU, seed=seed, **SPATIOTEMPORAL_DESIGN
     )
     df = _long_to_diff(long_df, ["sample_id", "x", "y_sp", "t"]).rename(
         columns={"y_sp": "ycoord", "t": "time"}
@@ -99,11 +117,7 @@ def fit_spatial(df: pd.DataFrame) -> pd.Series:
         cluster="cluster_id",
         x="x",
         ycoord="ycoord",
-        config=SpatialConfig(
-            point_estimator="equal_weighted",
-            verbose_diagnostics=False,
-            nu_grid=(0.5,),
-        ),
+        config=SpatialConfig(),
     ).fit(df, ALPHA, MARGINS).iloc[0]
 
 
@@ -114,34 +128,41 @@ def fit_spatiotemporal(df: pd.DataFrame) -> pd.Series:
         time="time",
         x="x",
         ycoord="ycoord",
-        config=SpatioTemporalConfig(
-            point_estimator="equal_weighted", verbose_diagnostics=False
-        ),
+        config=SpatioTemporalConfig(),
     ).fit(df, ALPHA, MARGINS).iloc[0]
 
 
 def run_study(name, build, fit, replicates):
     """Estimate coverage over ``replicates`` datasets whose true mean is TRUE_MU."""
+    if replicates < 1:
+        raise ValueError("replicates must be positive")
     hits, widths = [], []
-    method = ""
+    methods = Counter()
     started = time.perf_counter()
     for seed in range(replicates):
         with contextlib.redirect_stdout(io.StringIO()):
             row = fit(build(seed))
-        method = method or str(row["method"])
-        hits.append(bool(row["ci_low"] <= TRUE_MU <= row["ci_high"]))
-        widths.append(float(row["ci_high"]) - float(row["ci_low"]))
+        low, high = float(row["ci_low"]), float(row["ci_high"])
+        if not (np.isfinite(low) and np.isfinite(high) and low <= high):
+            raise ValueError(f"{name} seed {seed}: invalid interval [{low}, {high}]")
+        methods[str(row["method"])] += 1
+        hits.append(bool(low <= TRUE_MU <= high))
+        widths.append(high - low)
         if (seed + 1) % 25 == 0:
             print(f"  {name}: {seed + 1}/{replicates}", file=sys.stderr)
     elapsed = time.perf_counter() - started
 
     coverage = float(np.mean(hits))
+    mc_se = float(np.sqrt(NOMINAL * (1 - NOMINAL) / replicates))
+    tolerance = MC_Z * mc_se
     return {
         "engine": name,
-        "method": method,
+        "methods": dict(methods),
         "replicates": replicates,
         "coverage": coverage,
-        "mc_se": float(np.sqrt(NOMINAL * (1 - NOMINAL) / replicates)),
+        "mc_se": mc_se,
+        "tolerance": tolerance,
+        "passes": abs(coverage - NOMINAL) <= tolerance,
         "mean_width": float(np.mean(widths)),
         "seconds": elapsed,
         "seconds_per_fit": elapsed / replicates,
@@ -165,17 +186,24 @@ def render(results: list[dict], replicates: int) -> str:
         f"decision rule uses at $\\alpha = {ALPHA}$. The true mean paired difference "
         f"is {TRUE_MU} by construction."),
         "",
-        "| engine | replicates | coverage | Monte Carlo SE | mean CI width | s/fit |",
-        "|--------|-----------:|---------:|---------------:|--------------:|------:|",
+        (f"Prespecified diagnostic: absolute deviation from nominal must not exceed "
+         f"{MC_Z} nominal Monte Carlo standard errors. At {replicates} replicates, "
+         f"the tolerance is {MC_Z * np.sqrt(NOMINAL * (1 - NOMINAL) / replicates):.3f}. "
+         "This is a finite-study diagnostic, not a guarantee of calibration."),
+        "",
+        "| engine | replicates | coverage | Monte Carlo SE | mean CI width | s/fit | diagnostic |",
+        "|--------|-----------:|---------:|---------------:|--------------:|------:|------------|",
     ]
     for r in results:
         lines.append(
             f"| {r['engine']} | {r['replicates']} | {r['coverage']:.3f} | "
-            f"{r['mc_se']:.3f} | {r['mean_width']:.3f} | {r['seconds_per_fit']:.2f} |"
+            f"{r['mc_se']:.3f} | {r['mean_width']:.3f} | {r['seconds_per_fit']:.2f} | "
+            f"{'pass' if r['passes'] else 'FAIL'} |"
         )
     lines += ["", "Estimator path exercised, taken from the `method` column:", ""]
     for r in results:
-        lines.append(f"- {r['engine']}: {r['method']}")
+        for method, count in r["methods"].items():
+            lines.append(f"- {r['engine']}: {method} ({count} replicates)")
 
     lines += [
         "",
@@ -191,16 +219,45 @@ def render(results: list[dict], replicates: int) -> str:
         f"(n = {SPATIOTEMPORAL_DESIGN['n_space'] * SPATIOTEMPORAL_DESIGN['n_time']}), "
         f"length scale {SPATIOTEMPORAL_DESIGN['length_scale']}, AR(1) "
         f"rho = {SPATIOTEMPORAL_DESIGN['rho']}, spatial SD 0.8, observation SD 0.2."),
-        "- Both engines run in `equal_weighted` mode, so the estimand is the mean",
-        "  paired difference rather than a GLS-reweighted mean.",
+        "- Both engines use their default GLS configurations. The population mean",
+        "  difference is constant across observations; realized sample means vary.",
+        "- Spatial arm-specific measurement fields have SD 0.8 and correlation 0,",
+        "  so spatial dependence survives differencing. The old study omitted these",
+        "  fields: its shared spatial baseline canceled, leaving independent noise.",
+        "- The spatiotemporal generator sets between-arm field correlation to",
+        "  `clip(1 - 0.9 * abs(rho), 0.05, 0.95)` (0.55 here).",
         "- The spatial generator uses a squared-exponential covariance while the engines",
         "  fit a Matern model, so coverage is measured under a misspecified covariance",
         "  function rather than a matched one.",
-        "- The spatial run fixes Matern smoothness at `nu_grid=(0.5,)` rather than",
-        "  profiling the default `(0.5, 1.5, 2.5)`. Profiling over the grid roughly",
-        "  triples the per-fit cost without changing the estimand, so the figure below",
-        "  validates the exponential-smoothness configuration rather than the full",
-        "  default search.",
+        "- Spatial fits profile the full default smoothness grid `(0.5, 1.5, 2.5)`",
+        "  and use profile likelihood-ratio intervals. Balanced spatiotemporal fits",
+        "  use the default conditional parametric bootstrap, with fitted covariance",
+        "  held fixed across bootstrap draws; covariance uncertainty is not refitted.",
+        "",
+        "## Exact configuration",
+        "",
+        "```json",
+        json.dumps({
+            "alpha": ALPHA, "margins": MARGINS, "true_mu": TRUE_MU,
+            "replicates": replicates, "seed_start": 0, "mc_z": MC_Z,
+            "spatial_design": SPATIAL_DESIGN,
+            "spatiotemporal_design": SPATIOTEMPORAL_DESIGN,
+            "spatial_config": asdict(SpatialConfig()),
+            "spatiotemporal_config": asdict(SpatioTemporalConfig()),
+        }, indent=2),
+        "```",
+        "",
+        "## Source provenance",
+        "",
+        f"- Base revision: `{subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()}`",
+        "- Source SHA-256 values identify the exact files, including uncommitted changes:",
+        "",
+        "```json",
+        json.dumps({
+            str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest()
+            for path in [Path(__file__).resolve(), *sorted((ROOT / "pyTOST").rglob("*.py"))]
+        }, indent=2),
+        "```",
         "",
         "## Environment",
         "",

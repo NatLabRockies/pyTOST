@@ -430,7 +430,8 @@ calls, with and without tied times. Preserve supported valid time-label types.
 
 - **Severity:** High
 - **Category:** Validation gap / accuracy of claims
-- **Status:** Open; verified 2026-11-18
+- **Status:** Resolved 2026-12-03; default paths measured and manuscript claims
+  reconciled to their actual configuration-specific results.
 - **Issue:** [#5](https://github.com/NatLabRockies/pyTOST/issues/5)
 - **Affected files:** `scripts/coverage_benchmark.py`, `docs/coverage_benchmark.md`,
   `tests/test_ci_coverage.py`, `paper.md`
@@ -456,6 +457,51 @@ investigation. Extend the existing offline benchmark rather than adding a new
 simulation framework; retain seeds, configuration, returned method, code revision,
 replicate counts, and Monte Carlo uncertainty. Choose any scientific repair only
 after measuring a failure, and do not weaken thresholds to pass.
+
+### Generator correction identified 2026-12-03
+
+The original spatial benchmark supplied `field_sd=0.8` but left
+`meas_field_sd=0.0`. Its baseline field is shared between arms and cancels in
+`B - A`, leaving independent measurement noise. The reported spatial 0.890 was
+therefore a restricted equal-weighted-path result on independent differences,
+not evidence of calibration under spatially dependent differences. The original
+spatiotemporal generator already adds non-canceling arm-specific fields and is
+not affected by this cancellation.
+
+The replacement benchmark explicitly supplies independent arm-specific spatial
+fields (`meas_field_sd=0.8`, `meas_shared=0.0`) while retaining the original
+geometry and noise scale. Both default-path studies use a constant population
+mean of 0.15, 300 fixed-seed replicates, and a prespecified absolute coverage
+tolerance of 3.5 nominal Monte Carlo standard errors (approximately 0.061).
+It records every returned method and rejects invalid intervals instead of
+counting them as ordinary misses. This corrects the benchmark design without
+changing an inference engine.
+
+### Resolution
+
+The completed 300-replicate study uses seeds 0 through 299. Returned methods
+confirm the full default spatial GLS/profile-likelihood path and balanced-panel
+spatiotemporal GLS/parametric-bootstrap path (400 conditional draws) on all
+replicates. Results against nominal 0.900:
+
+| Default path | Coverage | Nominal Monte Carlo SE | Mean interval width |
+|---|---:|---:|---:|
+| Spatial GLS/profile likelihood | 0.920 | 0.017 | 0.622 |
+| Spatiotemporal GLS/conditional bootstrap | 0.867 | 0.017 | 0.465 |
+
+Both meet the prespecified 3.5-SE diagnostic (absolute tolerance 0.061). This is
+not proof of exact calibration. In particular, spatiotemporal coverage is 0.033
+below nominal, about 1.9 nominal Monte Carlo standard errors; the paper reports
+that shortfall rather than asserting nominal coverage. No inference repair or
+default change was justified by a failure of the specified diagnostic.
+
+`docs/coverage_benchmark.md` records all configuration values, actual method
+counts, seeds, environment, base revision, and source SHA-256 values. The seven
+focused benchmark tests cover actual default selection, non-canceling spatial
+fields, method accounting, the prespecified criterion, and invalid intervals.
+Historical RR-007 results remain a record of the old restricted studies, not
+evidence for the new configurations. No generalization to unbalanced-panel
+fallback coverage or other dependence strengths is established.
 
 ## RR-011 - Released artifact does not contain manuscript-described corrections
 

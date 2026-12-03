@@ -61,10 +61,13 @@ repository history, not independently verified dates of public availability.
 | External preprint or adopter issue | Optional strengthening, not an engineering blocker or a fabricated-engagement task |
 | Submit to JOSS | Not completed; subject to the gates below |
 
-Coverage results apply to the configurations actually exercised. In particular,
-the spatial benchmark fixes `nu_grid=(0.5,)` and both spatial benchmarks use
-`point_estimator="equal_weighted"`; they do not establish coverage for every
-default GLS/bootstrap configuration. See the artifact's recorded `method` values.
+Coverage results apply to the configurations actually exercised. The updated
+default-path benchmark profiles the full spatial smoothness grid with GLS/profile
+likelihood and uses balanced-panel spatiotemporal GLS/conditional bootstrap.
+Coverage is 0.920 and 0.867 respectively (nominal 0.900, 300 replicates, nominal
+Monte Carlo SE 0.017). Both meet the prespecified 3.5-SE diagnostic; this is not
+proof of exact calibration, and the spatiotemporal shortfall is reported in the
+paper. See the artifact's actual method counts, configurations, and source hashes.
 
 ## Public-development eligibility investigation
 
@@ -111,7 +114,7 @@ community engagement.
 |---|---|---|
 | Gate | Verify public-development eligibility | Maintainer-provided visibility or contemporaneous public evidence; sustained activity across the required interval |
 | Complete | Resolve silent temporal omission of missing observations ([#4](https://github.com/NatLabRockies/pyTOST/issues/4)) | Resolved 2026-12-02: actionable validation before aggregation and direct/workflow regression tests |
-| Gate | Reconcile manuscript claims with actual default inference paths ([#5](https://github.com/NatLabRockies/pyTOST/issues/5)) | Coverage evidence and wording must identify the estimator/configuration tested; unsupported generalizations must not be presented as validation |
+| Complete | Reconcile manuscript claims with actual default inference paths ([#5](https://github.com/NatLabRockies/pyTOST/issues/5)) | Resolved 2026-12-03: measured defaults, corrected spatial generator configuration, and disclosed observed coverage without asserting exact calibration |
 | Gate | Prepare a release matching the manuscript ([#6](https://github.com/NatLabRockies/pyTOST/issues/6)) | Version, tag, built distributions, release notes, and archive identify the same code; current post-v0.17.0 changes remain unreleased |
 | Gate | Confirm realized research use | Author verifies the NLR use described in the paper and can demonstrate it to editors; synthetic examples support reproducibility but are not proof of realized adoption |
 | Gate | Complete accurate AI disclosure | Author checks tools/models and versions actually used, code/paper/docs assistance, scope, and human review; intended model choice is not proof of actual model use |
@@ -138,7 +141,7 @@ methods solely to fill time before submission.
 - [x] A reproducible worked example and benchmark artifacts exist.
 - [ ] Public-development start and more-than-six-month history are verified.
 - [x] Missing temporal observations are rejected before aggregation.
-- [ ] Default inference claims and coverage evidence agree.
+- [x] Default inference claims and coverage evidence agree for the documented study.
 - [ ] The submitted release, manuscript, and archived version agree.
 - [ ] The author confirms research-use evidence and the complete AI disclosure.
 - [ ] Final author review is complete and CI passes at the submission commit.
