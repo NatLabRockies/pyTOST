@@ -83,7 +83,7 @@ See RR-009 through RR-011 in `docs/review_register.md` for reproductions and imp
 |---|---|---|
 | Completed 2026-12-02 | [#4](https://github.com/NatLabRockies/pyTOST/issues/4): Reject missing temporal observations before aggregation (RR-009) | Direct and workflow validation; GLS/HAC and valid time-label regression tests |
 | Completed 2026-12-03 | [#5](https://github.com/NatLabRockies/pyTOST/issues/5): Measure default spatial and spatiotemporal interval coverage (RR-010) | Default-path coverage 0.920/0.867; configuration, source provenance, and limitations disclosed |
-| 2026-12-09 | [#6](https://github.com/NatLabRockies/pyTOST/issues/6): Prepare a manuscript-aligned release and revision-specific provenance (RR-011) | Complete #4 and #5 first; maintainer approves version and publication |
+| 2026-12-09, 09:00 America/Denver | [#6](https://github.com/NatLabRockies/pyTOST/issues/6): Prepare a manuscript-aligned release and revision-specific provenance (RR-011) | Complete #4 and #5 first; maintainer approves version and publication |
 
 The maintainer requested these dates on 2026-11-18: three days, ten days, and
 three weeks later, respectively. They are earliest start dates, not completion
@@ -130,3 +130,6 @@ corrects spatial field cancellation, and reports the measured shortfall for the
 spatiotemporal path without changing inference defaults. RR-010 and the paper
 identify the actual paths and uncertainty. #6 remains scheduled for December 9;
 version selection and publication still require maintainer approval.
+After #5 closed with passing CI, a replacement session-local timer was armed for
+#6 on December 9 at 09:00 America/Denver, retaining the morning-start convention.
+It must be recreated if this session ends or the computer reboots.
