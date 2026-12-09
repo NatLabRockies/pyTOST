@@ -531,3 +531,16 @@ then select a new version, build and test distributions, publish through the
 approved maintainer workflow, and archive the same source. Align paper metadata,
 release notes, and benchmark provenance. Publication is a maintainer decision,
 not an automatic consequence of opening this issue.
+
+### Release-preparation checkpoint (2026-12-09)
+
+Prerequisites #4 and #5 are closed. On `817188996bd98d8b33c6c1c74f25965a29ca474e`,
+333 tests pass locally and published CI passes; all 30 benchmark source hashes
+match. The existing v0.17.0 archive has DOI `10.5281/zenodo.22858611` and
+does not identify the later code.
+
+The test environment lacks the `build`, `setuptools`, and `wheel` modules, so
+no source distribution or wheel was built and no clean-install check was
+performed. Adding build dependencies requires maintainer approval. Version
+selection and publication also remain explicit maintainer gates. This finding
+stays open; a green test run or unchanged metadata is not a release.

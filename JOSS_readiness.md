@@ -131,6 +131,11 @@ Implementation follow-ups and issue links are tracked in
 [`docs/review_register.md`](docs/review_register.md). Do not implement new inference
 methods solely to fill time before submission.
 
+Release preparation on 2026-12-09 verified 333 tests and benchmark source hashes at
+`817188996bd98d8b33c6c1c74f25965a29ca474e`. Build tooling is absent from the test
+environment; build, clean-install, version selection, and publication remain
+uncompleted and require maintainer approval where applicable.
+
 ## Before pressing submit
 
 - [x] Paper, bibliography, and figure are tracked with the source.

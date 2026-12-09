@@ -133,3 +133,23 @@ version selection and publication still require maintainer approval.
 After #5 closed with passing CI, a replacement session-local timer was armed for
 #6 on December 9 at 09:00 America/Denver, retaining the morning-start convention.
 It must be recreated if this session ends or the computer reboots.
+
+### Release preparation - 2026-12-09
+
+The timer fired on schedule. #4 and #5 are closed and #6 remains open. On commit
+`817188996bd98d8b33c6c1c74f25965a29ca474e`, all 333 tests passed locally and the
+published CI run passed. All 30 recorded benchmark source hashes match the current
+files. The existing v0.17.0 archive is
+[`10.5281/zenodo.22858611`](https://doi.org/10.5281/zenodo.22858611); it does
+not include the unreleased corrections.
+
+Build and clean-install validation remain incomplete: `pixi run -e test python -m
+build --version` fails because `build` is absent, and the test environment also
+lacks `setuptools` and `wheel`. The maintainer must approve adding build tooling to
+the repository environment before dependency changes. The maintainer must also
+select and approve the release version and separately approve publication.
+
+No tag, package, or archive was published, and #6 remains open. Verify the release
+commit, artifact contents, installation, metadata, archive identifier, and CI after
+approval. Public-development eligibility and author confirmation of manuscript
+claims remain separate gates.
